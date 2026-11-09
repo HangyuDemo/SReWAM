@@ -94,6 +94,8 @@ class GenerateConfig:
     libero_plus_categories: str = "all"
     num_trials_per_task: int = 1
     max_tasks: Optional[int] = None
+    task_start_index: int = 0
+    task_end_index: Optional[int] = None
     max_episode_steps: Optional[int] = None
     num_steps_wait: int = 10
     num_open_loop_steps: int = NUM_ACTIONS_CHUNK
@@ -171,6 +173,10 @@ def _validate_config(cfg: GenerateConfig) -> None:
         raise ValueError("num_trials_per_task must be positive.")
     if cfg.max_tasks is not None and cfg.max_tasks <= 0:
         raise ValueError("max_tasks must be positive when provided.")
+    if cfg.task_start_index < 0:
+        raise ValueError("task_start_index must be non-negative.")
+    if cfg.task_end_index is not None and cfg.task_end_index <= cfg.task_start_index:
+        raise ValueError("task_end_index must be greater than task_start_index.")
     if cfg.max_episode_steps is not None and cfg.max_episode_steps <= 0:
         raise ValueError("max_episode_steps must be positive when provided.")
     if cfg.num_open_loop_steps <= 0:
@@ -301,6 +307,8 @@ def _build_summary(
         "status": status,
         "task_suite": cfg.task_suite_name,
         "categories": cfg.libero_plus_categories,
+        "task_start_index": cfg.task_start_index,
+        "task_end_index": cfg.task_end_index,
         "evaluated_tasks": evaluated_tasks,
         "trials_per_task": cfg.num_trials_per_task,
         "ttt_inference_updates": cfg.ttt_inference_updates,
@@ -376,6 +384,15 @@ def _restore_progress(
             "Resume summary uses a different number of TTT memory updates per observation: "
             f"{json_path}"
         )
+    summary_start = summary.get("task_start_index")
+    summary_end = summary.get("task_end_index")
+    if (summary_start is None) != (summary_end is None):
+        raise ValueError(f"Resume summary has incomplete task-range metadata: {json_path}")
+    if summary_start is None and summary_end is None:
+        if cfg.task_start_index != 0:
+            raise ValueError(f"Resume summary has no task-range metadata: {json_path}")
+    elif int(summary_start) != cfg.task_start_index or int(summary_end) != cfg.task_end_index:
+        raise ValueError(f"Resume summary uses a different task-index range: {json_path}")
 
     episode_results = summary.get("episode_results")
     if not isinstance(episode_results, list):
@@ -438,6 +455,14 @@ def eval_libero(cfg: GenerateConfig) -> float:
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"libero-plus-{cfg.task_suite_name}-{DATE_TIME}.txt"
     task_suite = benchmark.get_benchmark_dict()[cfg.task_suite_name]()
+    task_start = cfg.task_start_index
+    task_end = cfg.task_end_index if cfg.task_end_index is not None else task_suite.n_tasks
+    if task_start >= task_suite.n_tasks or task_end > task_suite.n_tasks:
+        raise ValueError(
+            f"Task-index range [{task_start}, {task_end}) is outside "
+            f"{cfg.task_suite_name} with {task_suite.n_tasks} tasks."
+        )
+    cfg.task_end_index = task_end
     if cfg.resume_from is not None:
         summary_json_path = Path(os.path.expanduser(str(cfg.resume_from))).resolve()
         stats, evaluated_tasks, episode_results, completed_episode_keys = _restore_progress(
@@ -465,8 +490,9 @@ def eval_libero(cfg: GenerateConfig) -> float:
     with open(log_path, "w", encoding="utf-8") as log_file:
         _log(f"Suite: {cfg.task_suite_name}", log_file)
         _log(f"Categories: {cfg.libero_plus_categories}", log_file)
+        _log(f"Task-index range: [{task_start}, {task_end}) of {task_suite.n_tasks}", log_file)
         _log(f"TTT memory updates per observation: {cfg.ttt_inference_updates}", log_file)
-        for task_id in tqdm.tqdm(range(task_suite.n_tasks), desc=cfg.task_suite_name):
+        for task_id in tqdm.tqdm(range(task_start, task_end), desc=cfg.task_suite_name):
             task = task_suite.get_task(task_id)
             metadata = task_metadata.get(task.name, {})
             category = metadata.get("category")

@@ -53,6 +53,18 @@ EVAL_SEED="${EVAL_SEED:-7}"
 RESULT_ROOT="${RESULT_ROOT:-}"
 RESUME="${RESUME:-0}"
 DRY_RUN="${DRY_RUN:-0}"
+TASK_START_INDEX="${TASK_START_INDEX:-}"
+TASK_END_INDEX="${TASK_END_INDEX:-}"
+if [[ -n "${TASK_START_INDEX}" || -n "${TASK_END_INDEX}" ]]; then
+    [[ "${TASK_START_INDEX}" =~ ^[0-9]+$ && "${TASK_END_INDEX}" =~ ^[0-9]+$ ]] || {
+        echo "TASK_START_INDEX and TASK_END_INDEX must both be non-negative integers." >&2
+        exit 2
+    }
+    (( TASK_END_INDEX > TASK_START_INDEX )) || {
+        echo "TASK_END_INDEX must be greater than TASK_START_INDEX." >&2
+        exit 2
+    }
+fi
 
 if [[ ! -x "${PYTHON_BIN}" ]]; then
     echo "Python executable not found: ${PYTHON_BIN}. Activate the project environment or set PYTHON_BIN." >&2
@@ -150,6 +162,9 @@ for suite in "${SUITES[@]}"; do
 
     if [[ "${MAX_TASKS}" -gt 0 ]]; then
         CMD+=(--max_tasks "${MAX_TASKS}")
+    fi
+    if [[ -n "${TASK_START_INDEX}" ]]; then
+        CMD+=(--task_start_index "${TASK_START_INDEX}" --task_end_index "${TASK_END_INDEX}")
     fi
     if [[ "${MAX_EPISODE_STEPS}" -gt 0 ]]; then
         CMD+=(--max_episode_steps "${MAX_EPISODE_STEPS}")

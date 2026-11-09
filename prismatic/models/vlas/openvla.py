@@ -27,7 +27,11 @@ class OpenVLA(PrismaticVLM):
 
     def validate_ttt_rollout_stride(self, num_open_loop_steps: int) -> None:
         """Reject deployment cadence that differs from the saved training cadence."""
-        if not self.action_head.ttt_enabled or self.ttt_observation_stride is None:
+        if (
+            not self.action_head.ttt_enabled
+            or getattr(self.action_head, "ttt_static_adapter", False)
+            or self.ttt_observation_stride is None
+        ):
             return
         if num_open_loop_steps != self.ttt_observation_stride:
             raise ValueError(

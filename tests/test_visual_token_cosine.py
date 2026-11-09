@@ -196,6 +196,15 @@ def test_ttt_checkpoint_rejects_a_different_rollout_stride() -> None:
         model.validate_ttt_rollout_stride(7)
 
 
+def test_static_adapter_accepts_eight_action_rollout_after_single_observation_training() -> None:
+    model = OpenVLA.__new__(OpenVLA)
+    torch.nn.Module.__init__(model)
+    model.action_head = SimpleNamespace(ttt_enabled=True, ttt_static_adapter=True)
+    model.ttt_observation_stride = 1
+
+    model.validate_ttt_rollout_stride(8)
+
+
 def test_temporal_visual_alignment_ignores_padding_timesteps() -> None:
     head = VisualTokenCosineHead(d_llm=4, d_target=4)
     llm_tokens = torch.randn(1, 2, 3, 4)
