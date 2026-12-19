@@ -85,15 +85,15 @@ def test_invalid_accumulation_is_rejected(batch, accumulation):
         dataclasses.replace(_config.get_config('debug'), batch_size=batch, gradient_accumulation_steps=accumulation)
 
 
-def test_superseded_two_gpu_piper_job_stops_before_model_initialization(monkeypatch):
-    monkeypatch.setenv('SLURM_JOB_ID', '1051119')
+def test_piper_joint_rejects_two_gpu_slurm_before_model_initialization(monkeypatch):
+    monkeypatch.setenv('SLURM_JOB_ID', '1234')
     monkeypatch.setenv('SLURM_NTASKS', '2')
     old_submission = dataclasses.replace(
         _config.get_config('pi05_piper_jepa_ttt_joint'),
         fsdp_devices=2,
         gradient_accumulation_steps=32,
     )
-    with pytest.raises(ValueError, match='earlier 2-GPU submission is obsolete'):
+    with pytest.raises(ValueError, match='Piper joint training requires four GPUs, global batch 64'):
         train.main(old_submission)
 
 

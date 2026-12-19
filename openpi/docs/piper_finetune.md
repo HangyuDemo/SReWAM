@@ -161,7 +161,7 @@ directly from official `pi05_base` and does not depend on a prior Piper checkpoi
 | Config | `pi05_piper_jepa_ttt_joint` |
 | Slurm | `normal`, two nodes, two H100 GPUs and four CPUs per node, 128 GiB RAM per node, 72 hours |
 | Global batch | 64 temporal windows per optimizer update |
-| Accumulation | Global microbatch 4 (one window per GPU), 16 microbatches |
+| Accumulation | Global microbatch 16 (four windows per GPU), four microbatches |
 | Temporal context | 16 observations, stride 8 frames, TBPTT segment 8 |
 | Training | Policy backbone, action expert, JEPA predictor, four TTT wrappers jointly train |
 | Loss | Action flow loss + warmed-up JEPA future-feature loss |
@@ -184,7 +184,7 @@ comes from held-out validation, and the job may reach fewer updates in 72 hours.
 
 Training uses 142 episodes; validation holds out episodes
 `55, 76, 108, 109, 124, 127, 137, 148`, also excluded from normalization statistics.
-Every 25 optimizer updates, evaluate the same 64 temporal windows spanning all
+Every 100 optimizer updates, evaluate the same 64 temporal windows spanning all
 eight held-out episodes, with fixed noise/time RNG seeds and no augmentation.
 The split uses seed 2026 at the episode level; seed 2027 selects a fixed set of
 64 endpoints from those episodes (10, 7, 7, 4, 7, 11, 11, and 7 windows by
@@ -201,7 +201,7 @@ weighted training loss, since its JEPA weight changes during warmup.
 The root directory is
 `checkpoints/pi05_piper_jepa_ttt_joint/piper_real_joint_gbs64_20261025/`:
 
-- `latest/<step>/`: latest complete training state, refreshed every 25 updates.
+- `latest/<step>/`: latest complete training state, refreshed every 100 updates.
 - `best/<step>/`: checkpoint with lowest validation flow loss.
 - `best_validation.json`: selected step and its validation flow loss.
 - `wandb_id.txt`: run identity used for resuming.
