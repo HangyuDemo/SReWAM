@@ -43,7 +43,10 @@ Terminal window 1:
 # Create virtual environment
 uv venv --python 3.8 examples/libero/.venv
 source examples/libero/.venv/bin/activate
-uv pip sync examples/libero/requirements.txt third_party/libero/requirements.txt --extra-index-url https://download.pytorch.org/whl/cu113 --index-strategy=unsafe-best-match
+uv pip install --override examples/libero/requirements-overrides.txt \
+  -r examples/libero/requirements.txt -r packages/openpi-client/pyproject.toml \
+  -r third_party/libero/requirements.txt \
+  --extra-index-url https://download.pytorch.org/whl/cu113 --index-strategy=unsafe-best-match
 uv pip install -e packages/openpi-client
 uv pip install -e third_party/libero
 export PYTHONPATH=$PYTHONPATH:$PWD/third_party/libero
@@ -54,6 +57,8 @@ python examples/libero/main.py
 # To run with glx for Mujoco instead (use this if you have egl errors):
 MUJOCO_GL=glx python examples/libero/main.py
 ```
+
+The override keeps Robosuite at the OpenPI evaluator's pinned version, 1.4.1.
 
 Terminal window 2:
 

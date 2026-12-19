@@ -42,14 +42,7 @@ silently compared under different aggregation rules.
 
 ## 1. Install the simulation environments
 
-Clone the standard LIBERO source from `SReWAM/openpi`. The LIBERO-Plus installer also uses its simulator dependency list.
-
-```bash
-mkdir -p third_party
-git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git third_party/libero
-```
-
-For the original LIBERO environment, follow the instructions in
+For the original LIBERO source and environment, follow the instructions in
 [`examples/libero/README.md`](examples/libero/README.md).
 
 LIBERO-Plus requires its replacement `libero` package, extra rendering dependencies, and a 6.4 GB asset archive.
@@ -62,7 +55,8 @@ sudo apt-get install -y \
   libexpat1 libfontconfig1-dev libpython3-dev libmagickwand-dev
 ```
 
-Then run the pinned installer:
+From `SReWAM/openpi`, run the pinned installer. It uses the LIBERO-Plus dependency list
+and retains the OpenPI evaluator's Robosuite 1.4.1 pin.
 
 ```bash
 bash scripts/setup_libero_plus.sh install

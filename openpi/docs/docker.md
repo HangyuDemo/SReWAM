@@ -1,7 +1,8 @@
 ### Docker Setup
 
-Run the commands here from `SReWAM/openpi`. The Compose build contexts are
-relative to their own project files and mount the nested OpenPI checkout at `/app`.
+The commands below assume `SReWAM/openpi`. Compose resolves the build contexts
+and `/app` bind mounts from each Compose file, so the nested checkout is used
+even when the command is run from the repository root with the full `-f` path.
 Prepare the external ALOHA or LIBERO source in `third_party/` before building its example.
 
 All of the examples in this repo provide instructions for being run normally, and also using Docker. Although not required, the Docker option is recommended as this will simplify software installation, produce a more stable environment, and also allow you to avoid installing ROS and cluttering your machine, for examples which depend on ROS.

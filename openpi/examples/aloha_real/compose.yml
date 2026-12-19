@@ -15,7 +15,7 @@ services:
     network_mode: host
     privileged: true
     volumes:
-      - $PWD:/app
+      - ../..:/app
       - ../../data:/data
 
   aloha_ros_nodes:
@@ -49,7 +49,7 @@ services:
     tty: true
     network_mode: host
     volumes:
-      - $PWD:/app
+      - ../..:/app
       - ${OPENPI_DATA_HOME:-~/.cache/openpi}:/openpi_assets
     environment:
       - SERVER_ARGS

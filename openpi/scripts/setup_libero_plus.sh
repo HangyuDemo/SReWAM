@@ -10,7 +10,6 @@ fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UV_BIN="${UV_BIN:-uv}"
 LIBERO_PLUS_ROOT="${LIBERO_PLUS_ROOT:-$ROOT/data/libero-plus/LIBERO-plus}"
-STANDARD_LIBERO_ROOT="${STANDARD_LIBERO_ROOT:-$ROOT/third_party/libero}"
 EVAL_ENV="${EVAL_ENV:-$ROOT/examples/libero/.venv-plus}"
 CONFIG_ROOT="${LIBERO_CONFIG_PATH:-$ROOT/data/libero-plus/config}"
 DOWNLOAD_ROOT="${LIBERO_PLUS_DOWNLOAD_ROOT:-$ROOT/data/libero-plus/downloads}"
@@ -81,11 +80,6 @@ if [[ "$MODE" == "check" ]]; then
     exit 0
 fi
 
-if [[ ! -f "$STANDARD_LIBERO_ROOT/requirements.txt" ]]; then
-    echo "Clone standard LIBERO into $STANDARD_LIBERO_ROOT or set STANDARD_LIBERO_ROOT." >&2
-    exit 2
-fi
-
 for command_name in git curl sha256sum bsdtar; do
     require_command "$command_name"
 done
@@ -128,16 +122,15 @@ fi
 if [[ ! -x "$EVAL_ENV/bin/python" ]]; then
     "$UV_BIN" venv --python 3.8 "$EVAL_ENV"
 fi
-"$UV_BIN" pip sync --python "$EVAL_ENV/bin/python" \
-    "$ROOT/examples/libero/requirements.txt" \
-    "$STANDARD_LIBERO_ROOT/requirements.txt" \
+"$UV_BIN" pip install --python "$EVAL_ENV/bin/python" \
+    --override "$ROOT/examples/libero/requirements-overrides.txt" \
+    -r "$ROOT/examples/libero/requirements.txt" \
+    -r "$ROOT/packages/openpi-client/pyproject.toml" \
+    -r "$LIBERO_PLUS_ROOT/requirements.txt" \
+    -r "$LIBERO_PLUS_ROOT/extra_requirements.txt" \
     --extra-index-url https://download.pytorch.org/whl/cu113 \
     --index-strategy unsafe-best-match
-"$UV_BIN" pip install --python "$EVAL_ENV/bin/python" --index-strategy unsafe-best-match \
-    -r "$LIBERO_PLUS_ROOT/requirements.txt" \
-    -r "$LIBERO_PLUS_ROOT/extra_requirements.txt"
-"$UV_BIN" pip install --python "$EVAL_ENV/bin/python" hatchling editables \
-    'dm-tree>=0.1.8' 'msgpack>=1.0.5' 'websockets>=11.0'
+"$UV_BIN" pip install --python "$EVAL_ENV/bin/python" hatchling editables
 "$UV_BIN" pip install --python "$EVAL_ENV/bin/python" --no-deps --no-build-isolation \
     -e "$LIBERO_PLUS_ROOT" -e "$ROOT/packages/openpi-client"
 "$UV_BIN" pip check --python "$EVAL_ENV/bin/python"

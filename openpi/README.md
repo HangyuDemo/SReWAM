@@ -121,13 +121,11 @@ episodes and execute the trained observation stride between inference requests. 
 ## Evaluation
 
 In a separate terminal, use the [LIBERO evaluator setup](README_LIBERO_EVAL.md) to provision the
-simulator and assets. The pinned LIBERO-Plus install uses the standard LIBERO requirements and fetches
-the LIBERO-Plus source and asset archive. LIBERO-Plus evaluates one episode per perturbation variant.
+simulator and assets. The pinned installer fetches the LIBERO-Plus source and asset archive, and
+keeps the evaluator's Robosuite 1.4.1 pin. LIBERO-Plus evaluates one episode per perturbation variant.
 Use `standard` with the standard evaluator environment to run the 50-episode-per-task protocol.
 
 ```bash
-mkdir -p third_party
-git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git third_party/libero
 bash scripts/setup_libero_plus.sh install
 RUN_ID=libero-we-1step TASK_SUITE=libero_spatial REPLAN_STEPS=8 \
   TASK_START=0 TASK_END=1 bash scripts/run_libero_evaluation.sh plus

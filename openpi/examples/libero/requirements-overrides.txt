@@ -1,0 +1,2 @@
+# Standard LIBERO and LIBERO-Plus pin 1.4.0. Keep the OpenPI evaluator's 1.4.1 pin.
+robosuite==1.4.1

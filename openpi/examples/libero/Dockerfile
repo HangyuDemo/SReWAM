@@ -7,7 +7,7 @@
 # docker run --rm -it --network=host -v .:/app -v /tmp/.X11-unix:/tmp/.X11-unix:ro -e DISPLAY=$DISPLAY --gpus all libero /bin/bash
 
 FROM nvidia/cuda:12.2.2-cudnn8-runtime-ubuntu22.04@sha256:2d913b09e6be8387e1a10976933642c73c840c0b735f0bf3c28d97fc9bc422e0
-COPY --from=ghcr.io/astral-sh/uv:0.5.1 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 
 RUN apt-get update && \
     apt-get install -y \
@@ -38,12 +38,15 @@ ENV UV_PROJECT_ENVIRONMENT=/.venv
 # The rest of the project is mounted as a volume, so we don't need to rebuild on changes.
 # This strategy is best for development-style usage.
 COPY ./examples/libero/requirements.txt /tmp/requirements.txt
+COPY ./examples/libero/requirements-overrides.txt /tmp/requirements-overrides.txt
 COPY ./third_party/libero/requirements.txt /tmp/requirements-libero.txt
 COPY ./packages/openpi-client/pyproject.toml /tmp/openpi-client/pyproject.toml
 
 # Install python dependencies.
 RUN uv venv --python 3.8 $UV_PROJECT_ENVIRONMENT
-RUN uv pip sync /tmp/requirements.txt /tmp/requirements-libero.txt /tmp/openpi-client/pyproject.toml --extra-index-url https://download.pytorch.org/whl/cu113 --index-strategy=unsafe-best-match
+RUN uv pip install --python /.venv/bin/python --override /tmp/requirements-overrides.txt \
+    -r /tmp/requirements.txt -r /tmp/requirements-libero.txt -r /tmp/openpi-client/pyproject.toml \
+    --extra-index-url https://download.pytorch.org/whl/cu113 --index-strategy=unsafe-best-match
 ENV PYTHONPATH=/app:/app/packages/openpi-client/src:/app/third_party/libero
 
 # Create a default config file to avoid an input prompt from LIBERO's init script.
