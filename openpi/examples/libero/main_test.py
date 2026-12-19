@@ -13,6 +13,7 @@ import unittest
 from unittest import mock
 
 import numpy as np
+import pytest
 
 
 def _load_eval_module():
@@ -52,6 +53,7 @@ def _load_eval_module():
     return module
 
 
+pytest.importorskip("fcntl", reason="LIBERO journals use POSIX file locking")
 libero_eval = _load_eval_module()
 
 

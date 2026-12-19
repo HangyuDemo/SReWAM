@@ -64,7 +64,7 @@ def test_server_metadata_advertises_seeded_inference():
 
 def test_live_websocket_seeded_inference_round_trip():
     port = _unused_local_port()
-    process = multiprocessing.get_context("fork").Process(target=_serve_fake_policy, args=(port,))
+    process = multiprocessing.get_context("spawn").Process(target=_serve_fake_policy, args=(port,))
     process.start()
     try:
         client = websocket_client_policy.WebsocketClientPolicy(
@@ -105,7 +105,7 @@ def test_server_writes_latency_log(tmp_path):
 
 def test_live_websocket_response_stall_honors_hard_deadline():
     port = _unused_local_port()
-    process = multiprocessing.get_context("fork").Process(target=_serve_stalled_policy, args=(port,))
+    process = multiprocessing.get_context("spawn").Process(target=_serve_stalled_policy, args=(port,))
     process.start()
     try:
         client = websocket_client_policy.WebsocketClientPolicy(
