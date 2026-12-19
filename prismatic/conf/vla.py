@@ -12,10 +12,10 @@ from prismatic.vla.constants import NUM_ACTIONS_CHUNK, NUM_TOKENS
 
 @dataclass
 class VLAConfig(ChoiceRegistry):
-    """The released V-JEPA 2.1 + Qvv2.5 + Flow-GR00T recipe."""
+    """The released V-JEPA 2.1 + Qwen2.5 + Flow-GR00T recipe."""
 
-    vla_id: str = "jepavla-qvv25-vjepa-224px+0_5b+mx-libero-90"
-    base_vlm: Union[str, Path] = "prism-qvv25-vjepa21-vitl-384px+0_5b"
+    vla_id: str = "jepavla-qwen25-vjepa-224px+0_5b+mx-libero-90"
+    base_vlm: Union[str, Path] = "prism-qwen25-vjepa21-vitl-384px+0_5b"
 
     data_mix: str = "libero_4_task_suites_no_noops"
     shuffle_buffer_size: int = 20_000
@@ -40,9 +40,9 @@ class VLAConfig(ChoiceRegistry):
 
     # Select which trainable JEPA-WAM modules are updated after loading the
     # frozen base VLM.  The default preserves the released recipe; disabling
-    # Qvv LoRA and the visual head gives action-expert-only fine-tuning.
-    train_qvv_lora: bool = True
-    # A replacement vision encoder needs a fresh bridge into Qvv space; the
+    # Qwen LoRA and the visual head gives action-expert-only fine-tuning.
+    train_qwen_lora: bool = True
+    # A replacement vision encoder needs a fresh bridge into Qwen space; the
     # released projector was trained on V-JEPA features.
     train_projector: bool = False
     train_action_head: bool = True
@@ -210,12 +210,12 @@ class VLAConfig(ChoiceRegistry):
                 raise ValueError("Segmented action-only TTT requires visual_token_pair_offset=0.")
 
 
-Exp_JEPAVLA_Qvv25_VJEPA_0_5B_LIBERO_90 = VLAConfig
+Exp_JEPAVLA_Qwen25_VJEPA_0_5B_LIBERO_90 = VLAConfig
 
 
 @unique
 class VLARegistry(Enum):
-    JEPAVLA_QVV25_VJEPA_224PX_0_5B_LIBERO_90 = VLAConfig
+    JEPAVLA_QWEN25_VJEPA_224PX_0_5B_LIBERO_90 = VLAConfig
 
     @property
     def vla_id(self) -> str:

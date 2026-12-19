@@ -16,16 +16,18 @@ case "${STAGE}" in
     *) echo "STAGE must be policy or ttt, got ${STAGE}." >&2; exit 1 ;;
 esac
 
-ENV_ROOT="${ENV_ROOT:-/home/ha865618/.conda/envs/jepa_wam}"
-PYTHON_BIN="${PYTHON_BIN:-${ENV_ROOT}/bin/python}"
-TORCHRUN_BIN="${TORCHRUN_BIN:-${ENV_ROOT}/bin/torchrun}"
-DATA_ROOT="${DATA_ROOT:-/home/ha865618/data/modified_libero_rlds}"
+ENV_ROOT="${ENV_ROOT:-}"
+PYTHON_BIN="${PYTHON_BIN:-${ENV_ROOT:+${ENV_ROOT}/bin/python}}"
+TORCHRUN_BIN="${TORCHRUN_BIN:-${ENV_ROOT:+${ENV_ROOT}/bin/torchrun}}"
+PYTHON_BIN="${PYTHON_BIN:-$(command -v python || true)}"
+TORCHRUN_BIN="${TORCHRUN_BIN:-$(command -v torchrun || true)}"
+DATA_ROOT="${DATA_ROOT:-${REPO_ROOT}/data/modified_libero_rlds}"
 DATASET_VERSION_DIR="${DATA_ROOT}/libero_mem/1.0.0"
 ASSET_ROOT="${ASSET_ROOT:-${REPO_ROOT}/jepa_wam_assets}"
-BASE_VLM_RUN="${BASE_VLM_RUN:-${ASSET_ROOT}/JEPA_WAM/checkpoints/pretrained_vlm/prism-qvv25-vjepa21-vitl-384px+0_5b+stage-finetune+x7}"
-QVV_PATH="${QVV_PATH:-${ASSET_ROOT}/Qvv2.5-0.5B}"
+BASE_VLM_RUN="${BASE_VLM_RUN:-${ASSET_ROOT}/JEPA_WAM/checkpoints/pretrained_vlm/prism-qwen25-vjepa21-vitl-384px+0_5b+stage-finetune+x7}"
+QWEN_PATH="${QWEN_PATH:-${ASSET_ROOT}/Qwen2.5-0.5B}"
 VJEPA_CHECKPOINT="${VJEPA_CHECKPOINT:-${ASSET_ROOT}/vjepa2/vjepa2_1_vitl_dist_vitG_384.pt}"
-PUBLIC_POLICY_CHECKPOINT="${PUBLIC_POLICY_CHECKPOINT:-${ASSET_ROOT}/JEPA_WAM/checkpoints/libero/jepavla-qvv25-vjepa-224px+0_5b+mx-libero-90+n1+b32+x7--visual-cosine-projector-allviews--20260723_232305/checkpoints/step-040000-epoch-37-loss=0.0262.pt}"
+PUBLIC_POLICY_CHECKPOINT="${PUBLIC_POLICY_CHECKPOINT:-${ASSET_ROOT}/JEPA_WAM/checkpoints/libero/jepavla-qwen25-vjepa-224px+0_5b+mx-libero-90+n1+b32+x7--visual-cosine-projector-allviews--20260723_232305/checkpoints/step-040000-epoch-37-loss=0.0262.pt}"
 RUN_ROOT="${RUN_ROOT:-${REPO_ROOT}/checkpoints/libero_mem}"
 
 NNODES="${NNODES:-1}"
@@ -51,7 +53,7 @@ case "${USE_WANDB}" in True|False) ;; *) echo "USE_WANDB must be True or False."
 case "${RESUME}" in 0|1) ;; *) echo "RESUME must be 0 or 1." >&2; exit 1 ;; esac
 case "${DRY_RUN}" in 0|1) ;; *) echo "DRY_RUN must be 0 or 1." >&2; exit 1 ;; esac
 
-for required in "${PYTHON_BIN}" "${TORCHRUN_BIN}" "${BASE_VLM_RUN}" "${QVV_PATH}" "${VJEPA_CHECKPOINT}"; do
+for required in "${PYTHON_BIN}" "${TORCHRUN_BIN}" "${BASE_VLM_RUN}" "${QWEN_PATH}" "${VJEPA_CHECKPOINT}"; do
     [[ -e "${required}" ]] || { echo "Missing required path: ${required}" >&2; exit 1; }
 done
 
@@ -99,7 +101,7 @@ if horizon != 20:
 
 COMMON_ARGS=(
     --vla.base_vlm "${BASE_VLM_RUN}"
-    --llm_checkpoint_path "${QVV_PATH}"
+    --llm_checkpoint_path "${QWEN_PATH}"
     --vla.vjepa_checkpoint_path "${VJEPA_CHECKPOINT}"
     --data_root_dir "${DATA_ROOT}"
     --run_root_dir "${RUN_ROOT}"
@@ -152,7 +154,7 @@ if [[ "${STAGE}" == "policy" ]]; then
         --vla.warmup_ratio 0.03
         --vla.visual_token_pair_offset 31
         --vla.lambda_visual_token_cosine 0.5
-        --vla.train_qvv_lora True
+        --vla.train_qwen_lora True
         --vla.train_projector False
         --vla.train_action_head True
         --vla.train_ttt_only False
@@ -210,7 +212,7 @@ else
         --vla.global_batch_size "${GLOBAL_BATCH_SIZE}"
         --vla.per_device_batch_size "${PER_DEVICE_BATCH_SIZE}"
         --vla.max_steps "${MAX_STEPS}"
-        --vla.train_qvv_lora False
+        --vla.train_qwen_lora False
         --vla.train_projector False
         --vla.train_action_head False
         --vla.train_ttt_only True

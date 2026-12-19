@@ -1,4 +1,4 @@
-# Tested runtime lock for Python 3.10.16 and CUDA 12.1.
+# Runtime dependencies for Python 3.10.16 and CUDA 12.1.
 # Install PyTorch first, then install this file with --no-build-isolation so
 # flash-attn can compile against the already-installed torch package.
 
@@ -28,7 +28,8 @@ opencv-python==4.11.0.86
 packaging==26.0
 peft==0.13.2
 pillow==12.2.0
-protobuf==4.25.9
+# Match TensorFlow 2.15 and the generated descriptors in TensorFlow Metadata.
+protobuf==4.21.12
 psutil==7.2.2
 pytest==9.1.1
 PyYAML==6.0.3
@@ -39,6 +40,7 @@ setuptools==82.0.1
 swanlab==0.6.1
 tensorflow==2.15.0
 tensorflow-datasets==4.9.3
+tensorflow-metadata==1.17.2
 torch==2.2.0
 torchvision==0.17.0
 tqdm==4.67.3

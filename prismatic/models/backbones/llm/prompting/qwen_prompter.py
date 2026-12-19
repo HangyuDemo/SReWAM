@@ -3,26 +3,25 @@ from typing import Optional
 from prismatic.models.backbones.llm.prompting.base_prompter import PromptBuilder
 
 SYS_PROMPTS = {
-    "prismatic": "You are Qvv, created by Alibaba Cloud. You are a helpful assistant.",
-    "openvla": "You are Qvv, created by Alibaba Cloud. You are a helpful assistant.",
+    "prismatic": "You are Qwen, created by Alibaba Cloud. You are a helpful assistant.",
+    "openvla": "You are Qwen, created by Alibaba Cloud. You are a helpful assistant.",
 }
 
 
-class QvvPromptBuilder(PromptBuilder):
+class QwenPromptBuilder(PromptBuilder):
     def __init__(self, model_family: str, system_prompt: Optional[str] = None) -> None:
         super().__init__(model_family, system_prompt)
 
         self.system_prompt = (SYS_PROMPTS[model_family] if system_prompt is None else self.system_prompt).strip()
 
-        # Note =>> Qvv uses the official `Qvv2Tokenizer(Fast)` implementation.
-        #      =>> By default, there is *no* <BOS> token. we add <EOS> manually.
-        self.bos = self.start = "<|im_start|>"  # NOTE this is not used
+        # Qwen's tokenizer leaves BOS unset. The policy formats role markers
+        # and appends its end-of-text marker explicitly.
+        self.bos = self.start = "<|im_start|>"
         self.eos = "<|endoftext|>"
 
         self.end = "<|im_end|>"
 
-        # Get role-specific "wrap" functions
-        #   =>> Note that placement of <bos>/<eos> were based on experiments generating from Phi-2 in Input/Output mode
+        # Keep the policy's role-marker layout and assistant placeholder.
         self.wrap_system = lambda msg: f"{self.start}system\n{msg}{self.end}\n"
         self.wrap_human = lambda msg: f"{self.start}user\n{msg}{self.end}\n{self.start}assistant\n"
         self.wrap_gpt = lambda msg: f"{msg if msg != '' else ' '}{self.end}\n"
@@ -54,7 +53,7 @@ class QvvPromptBuilder(PromptBuilder):
         # Return "wrapped_message" (effective string added to context)
         return wrapped_message
 
-    def get_potential_prompt(self, message: str) -> None:
+    def get_potential_prompt(self, message: str) -> str:
         # Assumes that it's always the user's (human's) turn!
         prompt_copy = str(self.prompt)
 

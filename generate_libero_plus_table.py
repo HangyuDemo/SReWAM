@@ -16,7 +16,7 @@ the counts against ``episode_results`` before writing the table.  It writes:
 
 Example:
     python generate_libero_plus_table.py \
-        /home/ha865618/project/LeVJEPA_WAM_TTT/rollout_ttt_eval/1st_round \
+        /path/to/SReWAM/rollout_ttt_eval/1st_round \
         --params 0.5
 """
 

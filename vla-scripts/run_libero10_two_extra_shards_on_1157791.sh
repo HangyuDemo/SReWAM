@@ -3,10 +3,11 @@
 # allocation. Each shard has its own policy server and result journal.
 set -euo pipefail
 
-ROOT="/lustre/fs1/home/ha865618/project/openpi_jepawam"
+: "${OPENPI_ROOT:?Set OPENPI_ROOT to the external OpenPI checkout}"
+ROOT="${OPENPI_ROOT}"
 CONFIG_NAME="pi05_libero_ttt_wrapper_explicit_jepa_ttt_only"
 CHECKPOINT_DIR="${ROOT}/checkpoints/${CONFIG_NAME}/libero_ttt_wrapper_explicit_gbs16/16000"
-OPENPI_PYTHON="/home/ha865618/.conda/envs/openpi_jepawam/bin/python"
+OPENPI_PYTHON="${OPENPI_PYTHON:-${ROOT}/.venv/bin/python}"
 EVAL_PYTHON="${ROOT}/examples/libero/.venv-plus/bin/python"
 LIBERO_PLUS_ROOT="${ROOT}/data/libero-plus/LIBERO-plus-pinned"
 VJEPA_CHECKPOINT="${ROOT}/data/weights/vjepa2/vjepa2_1_vitg_384.pt"

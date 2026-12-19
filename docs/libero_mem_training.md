@@ -6,7 +6,7 @@ This repository treats LIBERO-Mem as a separate RLDS mixture named
 ## Data contract
 
 The expected completed dataset is
-`/home/ha865618/data/modified_libero_rlds/libero_mem/1.0.0`. Each RLDS example
+`${DATA_ROOT}/libero_mem/1.0.0`. Each RLDS example
 is one episode. Every step contains 256x256 RGB main/wrist images, an 8D
 proprioceptive state (6D end-effector state plus 2D gripper state), a 7D
 joint state, a 7D action, and a language instruction. Depth, segmentation,
@@ -15,8 +15,8 @@ and object-reasoning fields remain in RLDS but are ignored by JEPA-WAM.
 Validate the completed conversion before training:
 
 ```bash
-/home/ha865618/.conda/envs/libero_mem/bin/python \
-  vla-scripts/validate_libero_mem_rlds.py
+export DATA_ROOT=/path/to/modified_libero_rlds
+python vla-scripts/validate_libero_mem_rlds.py --data-root "${DATA_ROOT}"
 ```
 
 ## Stage 1: LIBERO-Mem policy
@@ -35,8 +35,8 @@ USE_WANDB=True \
 bash vla-scripts/run_libero_mem.sh
 ```
 
-This stage trains Qvv LoRA, the action expert, and the transition-prediction
-head. V-JEPA, the pretrained Qvv base weights, and the visual projector remain
+This stage trains Qwen LoRA, the action expert, and the transition-prediction
+head. V-JEPA, the pretrained Qwen base weights, and the visual projector remain
 frozen. It uses the main and wrist cameras, JEPA target offset 31, and visual
 loss weight 0.5.
 

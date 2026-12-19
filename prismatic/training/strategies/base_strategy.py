@@ -147,7 +147,7 @@ class TrainingStrategy(ABC):
 
         ``DataLoader`` and the RLDS collator intentionally produce CPU
         tensors.  FSDP moves model parameters during ``run_setup`` but does
-        not move user inputs, so leaving this step implicit causes Qvv's
+        not move user inputs, so leaving this step implicit causes Qwen's
         embedding lookup (and any nested vision inputs) to fail with a device
         mismatch on the first training batch.
         """

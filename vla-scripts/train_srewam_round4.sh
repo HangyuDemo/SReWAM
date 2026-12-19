@@ -51,7 +51,7 @@ fi
 
 : "${LIBERO_DATA:?Set LIBERO_DATA to the modified LIBERO RLDS root}"
 : "${BASE_VLM_RUN:?Set BASE_VLM_RUN to the pretrained VLM run directory}"
-: "${QVV_PATH:?Set QVV_PATH to the Qvv2.5 model/tokenizer directory}"
+: "${QWEN_PATH:?Set QWEN_PATH to the Qwen2.5 model/tokenizer directory}"
 : "${VJEPA_CKPT:?Set VJEPA_CKPT to the V-JEPA checkpoint file}"
 
 TORCHRUN_BIN="${TORCHRUN_BIN:-$(command -v torchrun || true)}"
@@ -85,7 +85,7 @@ TRAIN_ARGS=(
     --vla.base_vlm "${BASE_VLM_RUN}"
     "${CHECKPOINT_ARGS[@]}"
     --run_id "${RUN_ID}"
-    --llm_checkpoint_path "${QVV_PATH}"
+    --llm_checkpoint_path "${QWEN_PATH}"
     --vla.vjepa_checkpoint_path "${VJEPA_CKPT}"
     --data_root_dir "${LIBERO_DATA}"
     --run_root_dir "${RUN_ROOT}"
@@ -99,7 +99,7 @@ TRAIN_ARGS=(
     --vla.weight_decay 1e-5
     --vla.shuffle_buffer_size 2500
     --vla.data_mix libero_4_task_suites_no_noops
-    --vla.train_qvv_lora False
+    --vla.train_qwen_lora False
     --vla.train_projector False
     --vla.train_action_head False
     --vla.train_ttt_only True
@@ -148,7 +148,7 @@ fi
 
 for path in "${LIBERO_DATA}/libero_spatial_no_noops" "${LIBERO_DATA}/libero_object_no_noops" \
     "${LIBERO_DATA}/libero_goal_no_noops" "${LIBERO_DATA}/libero_10_no_noops" \
-    "${BASE_VLM_RUN}" "${QVV_PATH}" "${VJEPA_CKPT}" "${CHECKPOINT_ARGS[1]}"; do
+    "${BASE_VLM_RUN}" "${QWEN_PATH}" "${VJEPA_CKPT}" "${CHECKPOINT_ARGS[1]}"; do
     [[ -e "${path}" ]] || { echo "Missing training input: ${path}" >&2; exit 1; }
 done
 

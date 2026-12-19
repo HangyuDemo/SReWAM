@@ -1,32 +1,25 @@
-"""
-qvv2_5.py
-
-Class definition for all LLMs derived from QvvForCausalLM.
-"""
+"""Qwen2.5 text backbone using the native Transformers Qwen2 implementation."""
 
 from typing import Optional, Sequence, Type
-from pathlib import Path
 
 import torch
-from transformers import AutoModelForCausalLM
-from prismatic.models.backbones.llm.qvv_compat import Qvv2DecoderLayer
+from transformers import AutoConfig, Qwen2Config, Qwen2ForCausalLM
+from transformers.models.qwen2.modeling_qwen2 import Qwen2DecoderLayer
 
 from prismatic.models.backbones.llm.base_llm import HFCausalLLMBackbone
 from prismatic.models.backbones.llm.prompting.base_prompter import PromptBuilder
-from prismatic.models.backbones.llm.prompting.qvv_prompter import QvvPromptBuilder
+from prismatic.models.backbones.llm.prompting.qwen_prompter import QwenPromptBuilder
 
-# Registry =>> Support Qvv-2.5 Models (from HF Transformers)
-# fmt: off
-QVV25_MODELS = {
-    "qvv25-0_5b-pure": {
-        "llm_family": "qvv2.5", "llm_cls": AutoModelForCausalLM,
-        "hf_hub_path": str(Path(__file__).resolve().parents[4] / "jepa_wam_assets" / "Qvv2.5-0.5B")
+QWEN25_MODELS = {
+    "qwen25-0_5b-pure": {
+        "llm_family": "qwen2.5",
+        "llm_cls": Qwen2ForCausalLM,
+        "hf_hub_path": "Qwen/Qwen2.5-0.5B",
     },
 }
-# fmt: on
 
 
-class Qvv25LLMBackbone(HFCausalLLMBackbone):
+class Qwen25LLMBackbone(HFCausalLLMBackbone):
     def __init__(
         self,
         llm_backbone_id: str,
@@ -37,6 +30,17 @@ class Qvv25LLMBackbone(HFCausalLLMBackbone):
         use_flash_attention_2: bool = True,
         num_extra_tokens: int = 0,
     ) -> None:
+        model = QWEN25_MODELS[llm_backbone_id]
+        source = model["hf_hub_path"] if llm_path is None else llm_path
+        try:
+            config = AutoConfig.from_pretrained(source, token=hf_token)
+        except ValueError as exc:
+            raise ValueError(
+                f"Cannot load the Qwen2.5 config from {source!r}. Use a native Qwen2 config "
+                "or follow docs/checkpoints.md for legacy metadata."
+            ) from exc
+        if type(config) is not Qwen2Config:
+            raise ValueError(f"Expected text-only Qwen2 config at {source!r}, got {config.model_type!r}.")
         super().__init__(
             llm_backbone_id,
             llm_path=llm_path,
@@ -44,7 +48,7 @@ class Qvv25LLMBackbone(HFCausalLLMBackbone):
             hf_token=hf_token,
             inference_mode=inference_mode,
             use_flash_attention_2=use_flash_attention_2,
-            **QVV25_MODELS[llm_backbone_id],
+            **model,
         )
 
         # add some more special tokens
@@ -53,18 +57,16 @@ class Qvv25LLMBackbone(HFCausalLLMBackbone):
             assert added == num_extra_tokens, f"Added {added} of {num_extra_tokens} extra tokens to tokenizer!"
             print(f"Added {num_extra_tokens} extra tokens.")
 
-        # there is already a special token for Qvv
-        # self.tokenizer.add_special_tokens({"pad_token": "<PAD>"})
         self.llm.config.pad_token_id = self.tokenizer.pad_token_id
         self.llm.resize_token_embeddings(len(self.tokenizer), pad_to_multiple_of=64)
 
     @property
     def prompt_builder_fn(self) -> Type[PromptBuilder]:
-        return QvvPromptBuilder
+        return QwenPromptBuilder
 
     @property
     def transformer_layer_cls(self) -> Type[torch.nn.Module]:
-        return Qvv2DecoderLayer
+        return Qwen2DecoderLayer
 
     @property
     def half_precision_dtype(self) -> torch.dtype:

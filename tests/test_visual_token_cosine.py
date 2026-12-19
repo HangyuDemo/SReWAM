@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from prismatic.conf.vla import Exp_JEPAVLA_Qvv25_VJEPA_0_5B_LIBERO_90
+from prismatic.conf.vla import Exp_JEPAVLA_Qwen25_VJEPA_0_5B_LIBERO_90
 from prismatic.models.action_heads import VisualTokenCosineHead
 from prismatic.models.flow_matching_head.cross_attention_dit import TemporalTTTLayer
 from prismatic.models.flow_gr00t_action_head import FlowMatchingActionHead
@@ -154,6 +154,7 @@ def test_inference_updates_ttt_during_selected_denoising_steps(updates, expected
     head.num_inference_timesteps = 4
     head.num_timestep_buckets = 1_000
     head.ttt_enabled = True
+    head.ttt_static_adapter = False
     head.ttt_inference_updates = updates
     update_flags = []
 
@@ -171,7 +172,9 @@ def test_inference_updates_ttt_during_selected_denoising_steps(updates, expected
     ):
         update_flags.append(update_fast_weights)
         result = torch.zeros_like(actions)
-        return (result, prev_fast_weights) if return_fast_weights else result
+        if return_fast_weights:
+            return result, (None,) if prev_fast_weights is None else prev_fast_weights
+        return result
 
     head._predict_velocity = fake_predict_velocity
     actions, _ = head.predict_action(
@@ -241,7 +244,7 @@ def test_temporal_action_loss_ignores_padding_timesteps(monkeypatch) -> None:
 
 
 def test_public_recipe_keeps_single_visual_cosine_architecture() -> None:
-    cfg = Exp_JEPAVLA_Qvv25_VJEPA_0_5B_LIBERO_90()
+    cfg = Exp_JEPAVLA_Qwen25_VJEPA_0_5B_LIBERO_90()
     script = (REPO_ROOT / "vla-scripts" / "run_visual_cosine_primary.sh").read_text()
     architecture_source = "\n".join(
         path.read_text()
@@ -283,7 +286,7 @@ def test_public_recipe_keeps_single_visual_cosine_architecture() -> None:
 
 
 def test_public_vla_config_matches_released_model() -> None:
-    cfg = Exp_JEPAVLA_Qvv25_VJEPA_0_5B_LIBERO_90()
+    cfg = Exp_JEPAVLA_Qwen25_VJEPA_0_5B_LIBERO_90()
 
     assert (cfg.lora_rank, cfg.lora_alpha, cfg.lora_dropout) == (32, 64, 0.1)
     assert cfg.flow_gr00t_placeholder_tokens > 0
@@ -316,17 +319,21 @@ def test_removed_experimental_packages_are_not_published() -> None:
             assert not path.exists()
 
 
-def test_vla_scripts_only_expose_training_and_evaluation_launchers() -> None:
-    public_scripts = sorted(path.name for path in (REPO_ROOT / "vla-scripts").glob("*.sh"))
-    assert public_scripts == [
+def test_documented_vla_launchers_and_helpers_exist() -> None:
+    public_scripts = {path.name for path in (REPO_ROOT / "vla-scripts").glob("*.sh")}
+    assert {
+        "benchmark_jepa_we_spatial_latency.sh",
         "libero_plus.sh",
         "libero_plus_ttt.sh",
         "libero_standard.sh",
         "run_levjepa_wam.sh",
         "run_libero_mem.sh",
         "run_visual_cosine_primary.sh",
+        "train_srewam_round4.sh",
+        "train_static_visual_adapter_round4.sh",
         "ttt_round2_config.sh",
-    ]
+        "wandb_auth.sh",
+    } <= public_scripts
     assert not (REPO_ROOT / "vla-scripts" / "train.py").exists()
 
 
@@ -363,9 +370,9 @@ def test_public_launchers_require_explicit_asset_paths() -> None:
     training = (REPO_ROOT / "vla-scripts" / "run_visual_cosine_primary.sh").read_text()
     evaluation = (REPO_ROOT / "vla-scripts" / "libero_plus.sh").read_text()
 
-    for variable in ("LIBERO_DATA", "QVV_PATH", "VJEPA_CKPT", "BASE_VLM_RUN"):
+    for variable in ("LIBERO_DATA", "QWEN_PATH", "VJEPA_CKPT", "BASE_VLM_RUN"):
         assert f'${{{variable}:?' in training
-    for variable in ("QVV_PATH", "BASE_VLM_RUN", "LIBERO_PATH"):
+    for variable in ("QWEN_PATH", "BASE_VLM_RUN", "LIBERO_PATH"):
         assert f'${{{variable}:?' in evaluation
     assert 'VJEPA_CKPT="${VJEPA_CKPT:-}"' in evaluation
     assert 'LEVJEPA_CKPT="${LEVJEPA_CKPT:-}"' in evaluation

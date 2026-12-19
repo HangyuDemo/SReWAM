@@ -9,13 +9,14 @@
 #SBATCH -c 2
 #SBATCH --mem=96G
 #SBATCH -t 16:00:00
-#SBATCH --chdir=/lustre/fs1/home/ha865618/project/openpi_jepawam
 #SBATCH -o slurm_logs/%x-%j.out
 #SBATCH -e slurm_logs/%x-%j.err
 
 set -euo pipefail
 
-SOURCE_SCRIPT="/lustre/fs1/home/ha865618/project/openpi_jepawam/scripts/run_robotwin_clean5_step6600_fourdenoise.sbatch"
+: "${OPENPI_ROOT:?Set OPENPI_ROOT to the external OpenPI checkout}"
+SOURCE_SCRIPT="${SOURCE_SCRIPT:-${OPENPI_ROOT}/scripts/run_robotwin_clean5_step6600_fourdenoise.sbatch}"
+cd "${OPENPI_ROOT}"
 TEMP_SCRIPT="${SLURM_TMPDIR:-/tmp}/run_robotwin_clean5_step6600_one_denoise_randomized_${SLURM_JOB_ID}.sh"
 
 [[ -f "${SOURCE_SCRIPT}" ]] || {
