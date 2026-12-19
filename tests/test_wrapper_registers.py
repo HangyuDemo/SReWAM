@@ -115,7 +115,7 @@ def test_head_register_creation_and_training_scope(monkeypatch, architecture, en
                            visual_token_cosine_head=nn.Linear(2, 2), arch_specifier="test")
     fake.vision_backbone.identifier = "test"
     fake.named_parameters = head.named_parameters
-    PrismaticVLM.freeze_for_training(fake, train_qvv_lora=False, train_action_head=False,
+    PrismaticVLM.freeze_for_training(fake, train_qwen_lora=False, train_action_head=False,
                                     train_ttt_only=True, train_visual_token_cosine_head=False)
     for name, param in head.named_parameters():
         expected = "ttt_wrapper" in name or (architecture == "wrapper" and name.startswith("register_tokens."))

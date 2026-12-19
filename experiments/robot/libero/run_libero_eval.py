@@ -300,6 +300,7 @@ def _build_summary(
     log_path: Path,
     result_dir: Path,
     episode_results: list[dict],
+    inference_protocol: dict,
     status: str,
 ) -> dict:
     success_rate = stats.total_successes / stats.total_episodes if stats.total_episodes else 0.0
@@ -312,6 +313,7 @@ def _build_summary(
         "evaluated_tasks": evaluated_tasks,
         "trials_per_task": cfg.num_trials_per_task,
         "ttt_inference_updates": cfg.ttt_inference_updates,
+        "inference_protocol": inference_protocol,
         "total_episodes": stats.total_episodes,
         "successes": stats.total_successes,
         "success_rate": success_rate,
@@ -345,6 +347,7 @@ def _write_progress_summary(
     log_path: Path,
     json_path: Path,
     episode_results: list[dict],
+    inference_protocol: dict,
 ) -> None:
     summary = _build_summary(
         cfg,
@@ -353,6 +356,7 @@ def _write_progress_summary(
         log_path,
         json_path.parent,
         episode_results,
+        inference_protocol,
         status="running",
     )
     _atomic_write_json(json_path, summary)
@@ -361,6 +365,7 @@ def _write_progress_summary(
 def _restore_progress(
     cfg: GenerateConfig,
     json_path: Path,
+    inference_protocol: dict,
 ) -> tuple[EvalStats, int, list[dict], set[tuple[int, int]]]:
     with open(json_path, "r", encoding="utf-8") as handle:
         summary = json.load(handle)
@@ -384,6 +389,15 @@ def _restore_progress(
             "Resume summary uses a different number of TTT memory updates per observation: "
             f"{json_path}"
         )
+    saved_protocol = summary.get("inference_protocol")
+    if saved_protocol is None and inference_protocol["ttt_fixed_observation_position"]:
+        raise ValueError(
+            "This summary predates inference protocol metadata. Start a new run, or resume with "
+            "TTT_INFERENCE_FIXED_OBSERVATION_POSITION=0 if the old run used the legacy position: "
+            f"{json_path}"
+        )
+    if saved_protocol is not None and saved_protocol != inference_protocol:
+        raise ValueError(f"Resume summary uses a different inference protocol: {json_path}")
     summary_start = summary.get("task_start_index")
     summary_end = summary.get("task_end_index")
     if (summary_start is None) != (summary_end is None):
@@ -425,6 +439,7 @@ def _write_summary(
     log_path: Path,
     json_path: Path,
     episode_results: list[dict],
+    inference_protocol: dict,
 ) -> Path:
     """Write the completed evaluation metrics as the final JSON snapshot."""
     result_dir = json_path.parent
@@ -435,6 +450,7 @@ def _write_summary(
         log_path,
         result_dir,
         episode_results,
+        inference_protocol,
         status="completed",
     )
     _atomic_write_json(json_path, summary)
@@ -450,6 +466,19 @@ def eval_libero(cfg: GenerateConfig) -> float:
     set_seed_everywhere(cfg.seed)
     model = get_model(cfg)
     _resolve_unnorm_key(cfg, model)
+    head = model.action_head
+    inference_protocol = {
+        "denoising_steps": head.num_inference_timesteps,
+        "ttt_slow_only": head.ttt_enabled and head.ttt_inference_slow_only,
+        "ttt_fixed_observation_position": (
+            head.ttt_enabled
+            and not head.ttt_static_adapter
+            and not head.ttt_inference_slow_only
+            and head.num_inference_timesteps > 1
+            and cfg.ttt_inference_updates == 1
+            and head.ttt_fixed_observation_position
+        ),
+    }
 
     log_dir = Path(cfg.local_log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -468,6 +497,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
         stats, evaluated_tasks, episode_results, completed_episode_keys = _restore_progress(
             cfg,
             summary_json_path,
+            inference_protocol,
         )
         result_dir = summary_json_path.parent
         print(f"Resuming evaluation from {summary_json_path}")
@@ -485,6 +515,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
         log_path,
         summary_json_path,
         episode_results,
+        inference_protocol,
     )
 
     with open(log_path, "w", encoding="utf-8") as log_file:
@@ -560,6 +591,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
                         log_path,
                         summary_json_path,
                         episode_results,
+                        inference_protocol,
                     )
             finally:
                 env.close()
@@ -582,6 +614,7 @@ def eval_libero(cfg: GenerateConfig) -> float:
         log_path,
         summary_json_path,
         episode_results,
+        inference_protocol,
     )
     return stats.total_successes / stats.total_episodes
 

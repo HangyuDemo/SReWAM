@@ -1,2 +1,2 @@
 from .base_llm import LLMBackbone
-from .qvv25 import Qvv25LLMBackbone
+from .qwen25 import Qwen25LLMBackbone

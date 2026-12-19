@@ -10,13 +10,13 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 ASSET_ROOT="${ASSET_ROOT:-${PROJECT_ROOT}/jepa_wam_assets}"
 PYTHON_BIN="${PYTHON_BIN:-$(command -v python3 || true)}"
-BASE_POLICY_RUN="${BASE_POLICY_RUN:-${ASSET_ROOT}/JEPA_WAM/checkpoints/libero/jepavla-qvv25-vjepa-224px+0_5b+mx-libero-90+n1+b32+x7--visual-cosine-projector-allviews--20260723_232305}"
+BASE_POLICY_RUN="${BASE_POLICY_RUN:-${ASSET_ROOT}/JEPA_WAM/checkpoints/libero/jepavla-qwen25-vjepa-224px+0_5b+mx-libero-90+n1+b32+x7--visual-cosine-projector-allviews--20260723_232305}"
 BASE_CHECKPOINT="${BASE_CHECKPOINT:-${BASE_POLICY_RUN}/checkpoints/step-040000-epoch-37-loss=0.0262.pt}"
-BASE_VLM_RUN="${BASE_VLM_RUN:-${ASSET_ROOT}/JEPA_WAM/checkpoints/pretrained_vlm/prism-qvv25-vjepa21-vitl-384px+0_5b+stage-finetune+x7}"
-QVV_PATH="${QVV_PATH:-${ASSET_ROOT}/Qvv2.5-0.5B}"
+BASE_VLM_RUN="${BASE_VLM_RUN:-${ASSET_ROOT}/JEPA_WAM/checkpoints/pretrained_vlm/prism-qwen25-vjepa21-vitl-384px+0_5b+stage-finetune+x7}"
+QWEN_PATH="${QWEN_PATH:-${ASSET_ROOT}/Qwen2.5-0.5B}"
 VJEPA_CKPT="${VJEPA_CKPT:-${ASSET_ROOT}/vjepa2/vjepa2_1_vitl_dist_vitG_384.pt}"
 
-for path in "${BASE_CHECKPOINT}" "${SREWAM_WE_CKPT}" "${BASE_VLM_RUN}" "${QVV_PATH}" \
+for path in "${BASE_CHECKPOINT}" "${SREWAM_WE_CKPT}" "${BASE_VLM_RUN}" "${QWEN_PATH}" \
     "${VJEPA_CKPT}" "${LIBERO_PATH}/libero/libero/benchmark/task_classification.json"; do
     [[ -e "${path}" ]] || { echo "Missing benchmark input: ${path}" >&2; exit 1; }
 done
@@ -45,6 +45,6 @@ exec "${PYTHON_BIN}" experiments/robot/libero/benchmark_predict_action_latency.p
     --base-checkpoint "${BASE_CHECKPOINT}" \
     --we-checkpoint "${SREWAM_WE_CKPT}" \
     --base-vlm "${BASE_VLM_RUN}" \
-    --llm-checkpoint-path "${QVV_PATH}" \
+    --llm-checkpoint-path "${QWEN_PATH}" \
     --vjepa-checkpoint-path "${VJEPA_CKPT}" \
     --output-dir "${OUTPUT_DIR}"

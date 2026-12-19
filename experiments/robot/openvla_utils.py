@@ -47,7 +47,7 @@ def get_vla(cfg: Any) -> torch.nn.Module:
             f"num_inference_timesteps={model.action_head.num_inference_timesteps}, got {updates}."
         )
     model.action_head.ttt_inference_updates = updates
-    fixed_position = os.environ.get("TTT_INFERENCE_FIXED_OBSERVATION_POSITION", "0")
+    fixed_position = os.environ.get("TTT_INFERENCE_FIXED_OBSERVATION_POSITION", "1")
     if fixed_position not in {"0", "1"}:
         raise ValueError("TTT_INFERENCE_FIXED_OBSERVATION_POSITION must be 0 or 1.")
     model.action_head.ttt_fixed_observation_position = fixed_position == "1"

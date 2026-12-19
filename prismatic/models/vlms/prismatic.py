@@ -223,7 +223,7 @@ class PrismaticVLM(VLM):
     def freeze_for_training(
         self,
         *,
-        train_qvv_lora: bool = True,
+        train_qwen_lora: bool = True,
         train_projector: bool = False,
         train_action_head: bool = True,
         train_ttt_only: bool = False,
@@ -232,8 +232,8 @@ class PrismaticVLM(VLM):
         """Freeze the fixed base and select which JEPA-WAM modules to train.
 
         The vision encoder is always frozen. The projector can be trained when
-        a replacement vision encoder needs a new visual-to-Qvv bridge. Qvv's
-        non-LoRA weights are always frozen; ``train_qvv_lora`` controls only
+        a replacement vision encoder needs a new visual-to-Qwen bridge. Qwen's
+        non-LoRA weights are always frozen; ``train_qwen_lora`` controls only
         the LoRA adapters.
         """
         self.vision_backbone.requires_grad_(False)
@@ -242,11 +242,11 @@ class PrismaticVLM(VLM):
 
         lora_param_names = []
         for name, param in self.llm_backbone.named_parameters():
-            if train_qvv_lora and "lora_" in name:
+            if train_qwen_lora and "lora_" in name:
                 param.requires_grad_(True)
                 lora_param_names.append(name)
-        if train_qvv_lora and not lora_param_names:
-            raise RuntimeError("Qvv must be wrapped with LoRA before calling `freeze_for_training`.")
+        if train_qwen_lora and not lora_param_names:
+            raise RuntimeError("Qwen must be wrapped with LoRA before calling `freeze_for_training`.")
 
         if train_ttt_only:
             if not self.action_head.ttt_enabled:
@@ -270,7 +270,7 @@ class PrismaticVLM(VLM):
             self.action_head.requires_grad_(train_action_head)
         self.visual_token_cosine_head.requires_grad_(train_visual_token_cosine_head)
         self.trainable_module_keys = []
-        if train_qvv_lora:
+        if train_qwen_lora:
             self.trainable_module_keys.append("llm_backbone")
         if train_projector:
             self.trainable_module_keys.append("projector")
@@ -287,13 +287,13 @@ class PrismaticVLM(VLM):
             overwatch.info(f"[TRAINABLE] =>> Projector `{self.arch_specifier}`", ctx_level=1)
         else:
             overwatch.info(f"[Frozen] =>> Projector `{self.arch_specifier}`", ctx_level=1)
-        if train_qvv_lora:
+        if train_qwen_lora:
             overwatch.info(
-                f"[TRAINABLE] =>> Qvv LoRA (`{len(lora_param_names)}` parameter groups matched)",
+                f"[TRAINABLE] =>> Qwen LoRA (`{len(lora_param_names)}` parameter groups matched)",
                 ctx_level=1,
             )
         else:
-            overwatch.info("[Frozen] =>> Qvv (including LoRA)", ctx_level=1)
+            overwatch.info("[Frozen] =>> Qwen (including LoRA)", ctx_level=1)
         if train_ttt_only:
             overwatch.info(
                 "[TRAINABLE] =>> TTT layers and scope-enabled registers; pretrained Flow-GR00T Action Head is frozen",
@@ -355,7 +355,7 @@ class PrismaticVLM(VLM):
             if action_positions.shape[1] != num_action_tokens:
                 raise ValueError("action_positions does not match num_action_tokens.")
             if action_positions.numel() and int(action_positions.max()) >= llm_hidden.shape[1]:
-                raise ValueError("An action-placeholder position is outside the Qvv hidden sequence.")
+                raise ValueError("An action-placeholder position is outside the Qwen hidden sequence.")
             gather_positions = action_positions.to(device=llm_hidden.device, dtype=torch.long).unsqueeze(-1)
             gather_positions = gather_positions.expand(-1, -1, llm_hidden.shape[-1])
             return llm_hidden.gather(dim=1, index=gather_positions)
@@ -466,7 +466,7 @@ class PrismaticVLM(VLM):
             # policy call, including every configured camera view.
             current_jepa_representation = F.normalize(patch_features, dim=-1)
         projected_patch_embeddings = self.projector(patch_features)
-        # The Qvv backbone may be restored in BF16 for inference while the
+        # The Qwen backbone may be restored in BF16 for inference while the
         # projector itself is kept in FP32.  Cast the projected tokens to the
         # LLM parameter dtype before concatenating them with token embeddings.
         llm_dtype = next(self.llm_backbone.parameters()).dtype
@@ -533,7 +533,7 @@ class PrismaticVLM(VLM):
         if memory_stats is not None and (snap := _maybe_cuda_mem_snapshot("after_llm_forward")) is not None:
             memory_stats.append(snap)
         if llm_output.hidden_states is None:
-            raise RuntimeError("Qvv did not return hidden states.")
+            raise RuntimeError("Qwen did not return hidden states.")
 
         llm_hidden = llm_output.hidden_states[-1]
         vision_token_count = projected_patch_embeddings.shape[1]
@@ -547,7 +547,7 @@ class PrismaticVLM(VLM):
         # JEPA-WAM DiT conditioning: use only the action-placeholder hidden
         # states.  These tokens already contain the fused visual, language,
         # and task context needed by the action expert. Keep the raw visual
-        # Qvv tokens separate: the legacy `jepa` route maps them to a
+        # Qwen tokens separate: the legacy `jepa` route maps them to a
         # WAM-predicted future representation, while `jepa_current` uses the
         # frozen V-JEPA patch features captured above.
         vl_condition = action_memory

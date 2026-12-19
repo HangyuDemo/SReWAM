@@ -1,17 +1,17 @@
-# RoboTTT integration
+# SReWAM TTT integration
 
-The released JEPA-WAM checkpoint remains the default configuration.  RoboTTT
-is an opt-in temporal action-head variant and is not checkpoint-compatible with
-the released single-frame action head.
+The paper's training launcher adds SReWAM memory and register embeddings to the
+pretrained JEPA-WAM policy. Older runs without memory can initialize TTT-only
+training. Evaluation reconstructs the architecture saved in the trained run.
 
-## Two compatible architectures
+## Layer placement
 
 The implementation exposes `ttt_architecture` so the previous inline design
 and the RoboTTT-style wrapper design can coexist:
 
 ```text
 inline:  every DiT block -> its own TTT layer -> next DiT operation
-wrapper: attention -> TTT wrapper only at blocks (3, 7, 11, 15) -> FFN
+wrapper: attention -> TTT wrapper at blocks (3, 7, 11, 15), zero-based -> FFN
 ```
 
 With an empty `ttt_layer_indices` configuration, `inline` selects all DiT
@@ -20,8 +20,7 @@ override these defaults.  The two architectures use separate fast-weight
 state layouts: 16 states for the default 16-block inline path versus 4 states
 for the default wrapper path.
 
-Both architectures support three memory-source settings; only the memory
-source changes, not the parameter-freezing or temporal-state mechanism:
+Both architectures support three memory sources.
 
 - `jepa_current`: normalized frozen V-JEPA patch tokens from the current
   observation (all configured camera views). This is the Round-4 explicit
@@ -31,49 +30,55 @@ source changes, not the parameter-freezing or temporal-state mechanism:
 
 ## Placement
 
-`RoboTTTStyleActionWrapper` is attached only to the fixed Flow-DiT blocks
-`(3, 7, 11, 15)`. The wrapper receives the selected block output, selects only
-the action-token suffix, applies the fast-weight memory, and adds a near-zero
-gated residual. The base DiT computation remains unchanged:
+In the paper's `state_register_action` scope, `RoboTTTStyleActionWrapper`
+uses the post-attention state, register, and action tokens for queries and
+residual injection. The compatibility `legacy` scope applies the explicit
+wrapper's readout to the action-token suffix. The block layout is:
 
 ```text
-attention -> action-token TTT wrapper -> feed-forward network
+attention residual -> TTT write and gated read -> feed-forward network
 ```
 
 Each selected wrapper owns one fast-weight state. Non-selected DiT blocks do
 not receive a TTT state slot and remain part of the pretrained action expert.
 
-V-JEPA, the visual projector, and Qvv are not changed. Each DiT block lets
-the action-token sequence query the Qvv action-placeholder states. TTT then
-uses the post-attention DiT sequence for queries. On the Round-4 explicit
-route, the current observation supplies memory writes directly:
+Each DiT block consumes Qwen action-placeholder states through the existing
+vision-language conditioning path. On the paper's explicit route, the current
+observation supplies the memory writes:
 
 ```text
-query:           selected post-attention action-token states
+query:           selected post-attention state, register, and action tokens
 memory K/V:      current RGB views -> frozen V-JEPA -> normalized patch tokens
 ```
 
-The current V-JEPA representation supplies both memory keys and values. The
-legacy `jepa` source remains available for experiments that use the
-WAM-predicted future representation. The paired future target is used only by
-the alignment loss and is never passed to TTT.
+Explicit keys apply RMSNorm and temporal RoPE to L2-normalized V-JEPA patches.
+The values use the same normalized patches directly. For the paper's implicit
+routes, `ttt_action_kv_scope=full_dit_tokens` derives keys and values from the
+full post-attention DiT sequence. The paired future target supplies supervision
+for the JEPA alignment loss.
 
 The layer uses a fast two-layer GELU MLP in the V-JEPA dimension. At every
 environment timestep it updates that MLP's fast weights from the selected
 V-JEPA tokens and retrieves a residual for the post-attention DiT tokens. The
 residual has a near-zero, learned tanh gate, preserving the pretrained DiT
-behavior at initialization. The paired future V-JEPA target (Y) is
-stop-gradient loss supervision only and is never passed to TTT, otherwise
-deployment would leak future information.
+behavior at initialization. Each enabled layer writes before it reads and
+tracks a per-sample observation position.
 
 ## Training
 
-Set the following in `VLAConfig`:
+`train_srewam_round4.sh` sets the paper recipe, including these `VLAConfig` fields.
 
 ```python
 ttt_enabled = True
+ttt_architecture = "wrapper"
+ttt_memory_source = "jepa_current"
+ttt_token_scope = "state_register_action"
+ttt_num_register_tokens = 16
 ttt_context_length = 16
+ttt_observation_stride = 8
 ttt_tbptt_step_size = 8
+ttt_carry_between_segments = True
+train_ttt_only = True
 ```
 
 The RLDS adapter then emits past-to-current trajectory windows.  Action chunks
@@ -97,8 +102,9 @@ actions, fast_weights = action_head.predict_action(
 )
 ```
 
-One physical observation is one TTT memory event. With the default four
-Flow-Matching evaluations, the first evaluation writes the observation and
-the remaining three only read the already-updated fast weights. Pass the
-returned `fast_weights` to the next observation and discard them at an episode
-reset.
+Initialize `fast_weights` to `None` at the start of an episode and pass the
+returned state to the next observation. With one flow-matching evaluation,
+the single call writes and reads. With four, the first writes and reads and
+the remaining three reuse the updated weights at the same RoPE position.
+The persisted counter advances once. The `OpenVLA` wrapper manages state
+between `predict_action` calls and clears it with `reset_ttt_memory()`.

@@ -42,7 +42,7 @@ def main() -> None:
     parser.add_argument(
         "--data-root",
         type=Path,
-        default=Path("/home/ha865618/data/modified_libero_rlds"),
+        default=Path(__file__).resolve().parents[1] / "data" / "modified_libero_rlds",
     )
     parser.add_argument(
         "--expected-episodes",

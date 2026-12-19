@@ -63,7 +63,7 @@ class FlowMatchingActionHead(nn.Module):
     VLA-JEPA GR00T action head adapted to JEPA-WAM.
 
     The architecture is copied from VLA-JEPA; the main interface change is that
-    it consumes the Qvv visual/task conditioning sequence from Prismatic
+    it consumes the Qwen visual/task conditioning sequence from Prismatic
     instead of custom `<|embodied_action|>` tokenizer tokens.  The DiT action
     tokens query this sequence through cross-attention.
     """
@@ -388,7 +388,7 @@ class FlowMatchingActionHead(nn.Module):
         flat_timesteps = flat_timesteps.to(device=device)
         if time_valid_mask is not None:
             time_valid_mask = time_valid_mask.to(device=device)
-        # In evaluation the Qvv conditioning can be BF16 while the frozen
+        # In evaluation the Qwen conditioning can be BF16 while the frozen
         # action expert is restored in FP32.  Use the action-expert parameter
         # dtype consistently for every input entering its Linear/DiT stack.
         compute_dtype = next(self.action_encoder.parameters()).dtype
@@ -503,7 +503,7 @@ class FlowMatchingActionHead(nn.Module):
         return_fast_weights: bool = False,
     ):
         # Keep inference inputs aligned with the action expert parameters.
-        # This is distinct from the Qvv/V-JEPA dtype used to produce vl_embs.
+        # This is distinct from the Qwen/V-JEPA dtype used to produce vl_embs.
         compute_dtype = next(self.action_encoder.parameters()).dtype
         vl_embs = vl_embs.to(dtype=compute_dtype)
         state = self._prepare_state(proprio).to(dtype=compute_dtype)
@@ -536,7 +536,7 @@ class FlowMatchingActionHead(nn.Module):
         fixed_observation_position = (
             self.ttt_enabled
             and not stateless
-            and getattr(self, "ttt_fixed_observation_position", False)
+            and getattr(self, "ttt_fixed_observation_position", True)
             and ttt_inference_updates == 1
             and num_steps > 1
         )

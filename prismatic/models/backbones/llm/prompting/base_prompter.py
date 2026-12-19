@@ -19,7 +19,7 @@ class PromptBuilder(ABC):
     def add_turn(self, role: str, message: str) -> str: ...
 
     @abstractmethod
-    def get_potential_prompt(self, user_msg: str) -> None: ...
+    def get_potential_prompt(self, user_msg: str) -> str: ...
 
     @abstractmethod
     def get_prompt(self) -> str: ...
@@ -59,7 +59,7 @@ class PurePromptBuilder(PromptBuilder):
         # Return "wrapped_message" (effective string added to context)
         return wrapped_message
 
-    def get_potential_prompt(self, message: str) -> None:
+    def get_potential_prompt(self, message: str) -> str:
         # Assumes that it's always the user's (human's) turn!
         prompt_copy = str(self.prompt)
 

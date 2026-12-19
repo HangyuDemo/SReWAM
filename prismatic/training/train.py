@@ -7,7 +7,7 @@ distributed across GPUs (and nodes). By default, assumes that CUDA toolkit is >=
 
 Notes & Prerequisites:
     - If you want to set a custom location for all HF / TIMM artifacts --> `export HF_HOME="<PATH>"` *before* running!
-        => For example (add to end of .bashrc): `export HF_HOME="/mnt/fsx/skaramcheti/cache"`
+        => For example (add to end of .bashrc): `export HF_HOME="${HOME}/.cache/huggingface"`
     - If you want to suppress random Tensorflow logs --> `export TF_CPP_MIN_LOG_LEVEL=3`
 
 Run with:
@@ -188,7 +188,7 @@ def build_vla_from_base_vlm(
         d_jepa=vision_backbone.embed_dim,
     )
 
-    # The base run provides the pretrained Qvv stack. Its projector is only
+    # The base run provides the pretrained Qwen stack. Its projector is only
     # reusable for the original V-JEPA backbone; LeVJEPA gets a fresh bridge
     # that is trained with the JEPA-WAM objective below.
     vlm.llm_backbone.load_state_dict(model_state_dict["llm_backbone"])
@@ -246,7 +246,7 @@ class TrainConfig:
     # VLAConfig (`prismatic/conf/vla.py`); override with --vla.type `VLARegistry.<VLA>.vla_id`
     vla: VLAConfig = field(
         default_factory=VLAConfig.get_choice_class(
-            VLARegistry.JEPAVLA_QVV25_VJEPA_224PX_0_5B_LIBERO_90.vla_id
+            VLARegistry.JEPAVLA_QWEN25_VJEPA_224PX_0_5B_LIBERO_90.vla_id
         )
     )
 
@@ -261,7 +261,7 @@ class TrainConfig:
     resume: bool = False                                             # Resume optimizer/scheduler/global step
 
     # Custom Local Paths (for JEPA-VLA and local model checkpoints)
-    llm_checkpoint_path: Optional[Path] = None                      # Local path to the Qvv2.5-0.5B-compatible LLM
+    llm_checkpoint_path: Optional[Path] = None                      # Local path to the Qwen2.5-0.5B-compatible LLM
 
     # Run Arguments
     run_id: Optional[str] = None                                    # Run ID for logs and checkpoints
@@ -425,7 +425,7 @@ def train(cfg: TrainConfig) -> None:
         vlm = build_vla_from_base_vlm(cfg.vla.base_vlm, cfg, hf_token)
 
     overwatch.info(
-        "Applying Qvv LoRA (rank=%d, alpha=%d, targets=%s)",
+        "Applying Qwen LoRA (rank=%d, alpha=%d, targets=%s)",
         cfg.vla.lora_rank,
         cfg.vla.lora_alpha,
         cfg.vla.lora_target_modules,
@@ -437,14 +437,14 @@ def train(cfg: TrainConfig) -> None:
         assert param.dtype == torch.float32, f"Loaded VLM parameter not in full precision: {param}"
 
     overwatch.info(
-        "Selecting trainable modules: qvv_lora=%s projector=%s action_head=%s visual_token_cosine_head=%s",
-        cfg.vla.train_qvv_lora,
+        "Selecting trainable modules: qwen_lora=%s projector=%s action_head=%s visual_token_cosine_head=%s",
+        cfg.vla.train_qwen_lora,
         cfg.vla.train_projector,
         cfg.vla.train_action_head,
         cfg.vla.train_visual_token_cosine_head,
     )
     vlm.freeze_for_training(
-        train_qvv_lora=cfg.vla.train_qvv_lora,
+        train_qwen_lora=cfg.vla.train_qwen_lora,
         train_projector=cfg.vla.train_projector,
         train_action_head=cfg.vla.train_action_head,
         train_ttt_only=cfg.vla.train_ttt_only,

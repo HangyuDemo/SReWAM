@@ -177,7 +177,12 @@ def test_prune_preserves_legacy_best_symlink_target(tmp_path):
     (tmp_path / "step-000002.pt").write_bytes(b"newer")
     (tmp_path / "latest-checkpoint.pt").write_bytes(b"latest")
     best = tmp_path / "best-validation-checkpoint.pt"
-    best.symlink_to(old_best.name)
+    try:
+        best.symlink_to(old_best.name)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        pytest.skip("Windows did not grant symbolic-link creation privileges")
 
     prune_step_checkpoints(tmp_path)
 

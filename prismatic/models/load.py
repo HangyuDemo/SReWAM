@@ -143,7 +143,7 @@ def load_vla(
         )
     llm_checkpoint = llm_checkpoint_path or full_cfg.get("llm_checkpoint_path") or model_cfg.get("llm_local_path")
     if not vision_checkpoint or not llm_checkpoint:
-        raise ValueError("Both the selected vision encoder and Qvv checkpoint paths are required to reconstruct JEPA-WAM.")
+        raise ValueError("Both the selected vision encoder and Qwen checkpoint paths are required to reconstruct JEPA-WAM.")
 
     overwatch.info(f"Loading JEPA-WAM checkpoint `{checkpoint_path}`")
     vision_backbone, _ = get_vision_backbone_and_transform(
@@ -162,7 +162,7 @@ def load_vla(
 
     model = OpenVLA.from_pretrained(
         checkpoint_path,
-        model_cfg.get("model_id", "prism-qvv25-vjepa21-vitl-384px+0_5b"),
+        model_cfg.get("model_id", "prism-qwen25-vjepa21-vitl-384px+0_5b"),
         vision_backbone,
         llm_backbone,
         arch_specifier=model_cfg.get("arch_specifier", "no-align+gelu-mlp"),

@@ -18,6 +18,7 @@ def _recording_head(num_steps: int, updates: int, fixed_position: bool):
     head.num_inference_timesteps = num_steps
     head.num_timestep_buckets = 1000
     head.ttt_enabled = True
+    head.ttt_static_adapter = False
     head.ttt_inference_updates = updates
     head.ttt_fixed_observation_position = fixed_position
     calls = []
@@ -98,6 +99,15 @@ def test_switch_off_retains_original_first_denoise_positions():
     head, calls = _recording_head(num_steps=4, updates=1, fixed_position=False)
     result = _predict(head, _states(4))
     assert [int(steps[0][0]) for _, steps, _ in calls] == [5, 6, 6, 6]
+    torch.testing.assert_close(result[0].step, torch.tensor([6, 10]))
+
+
+def test_default_four_step_schedule_keeps_the_observation_position():
+    head, calls = _recording_head(num_steps=4, updates=1, fixed_position=True)
+    del head.ttt_fixed_observation_position, head.ttt_inference_updates
+    result = _predict(head, _states(4))
+    assert [write for write, _, _ in calls] == [True, False, False, False]
+    assert [int(steps[0][0]) for _, steps, _ in calls] == [5, 5, 5, 5]
     torch.testing.assert_close(result[0].step, torch.tensor([6, 10]))
 
 
