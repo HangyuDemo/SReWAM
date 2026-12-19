@@ -17,22 +17,38 @@ The update runs once per observation, on the first denoising evaluation. Four-st
 updated weights and the observation's rotary position in the three later evaluations. Fast-weight offsets
 and position counters carry across policy calls in an episode and reset at its boundary.
 
-## Implementation scope
+## Implementations
 
-This repository implements the paper's JEPA-WAM backbone and four TTT configurations, with training on
-LIBERO RLDS and one- or four-step evaluation on LIBERO and LIBERO-Plus. It also includes an alternate
-[LIBERO-Mem training recipe](docs/libero_mem_training.md) and the static visual adapter baseline.
-The JEPA-adapted π₀.₅ implementation, full RoboTwin evaluator, and hardware-control stack require
-external code. The retained OpenPI and RoboTwin launchers call external scripts via `OPENPI_ROOT`.
+### JEPA-WAM / Prismatic
+
+The original PyTorch implementation uses a V-JEPA and Qwen perception backbone, a 16-block Flow DiT,
+and LIBERO RLDS data. See [model code](prismatic/models/), the [training launcher](vla-scripts/train_srewam_round4.sh),
+and [LIBERO evaluation](#evaluate-a-trained-checkpoint). The [LIBERO-Mem recipe](docs/libero_mem_training.md)
+and the static visual adapter baseline are also available.
+
+### OpenPI / π₀.₅
+
+The JAX/Flax implementation lives in [openpi/](openpi/). It adds SReWAM memory to the scanned Gemma
+action expert and uses LeRobot data, Orbax checkpoints, and a WebSocket policy server. The
+[OpenPI README](openpi/README.md) covers LIBERO, LIBERO-Plus, and the RoboTwin adapter, which requires
+the external simulator and assets. Both implementations use observation-aligned TTT memory. Install them
+in separate environments and use checkpoints and run configs from the matching implementation.
 
 ## Installation
+
+Clone the unified repository once.
+
+```bash
+git clone https://github.com/HangyuDemo/SReWAM.git
+cd SReWAM
+```
+
+### Prismatic environment
 
 Use Linux with NVIDIA CUDA 12.1 and Python 3.10. The dependency pins follow the upstream training setup.
 Install PyTorch before building FlashAttention, which requires the CUDA toolkit and a compiler.
 
 ```bash
-git clone https://github.com/HangyuDemo/SReWAM.git
-cd SReWAM
 conda create -n srewam python=3.10.16 -y
 conda activate srewam
 python -m pip install torch==2.2.0 torchvision==0.17.0 --index-url https://download.pytorch.org/whl/cu121
@@ -43,12 +59,26 @@ python -m pip check
 
 The distribution is `srewam`. Python imports continue to use `prismatic`.
 
-## Pretrained backbones
+### OpenPI environment
+
+From the repository root, use `uv` with Python 3.11 and the nested lockfile. The default OpenPI lock
+targets Linux with CUDA 12. See [OpenPI setup](openpi/README.md#installation) for system dependencies
+and the separate simulator environments.
+
+```bash
+cd openpi
+GIT_LFS_SKIP_SMUDGE=1 uv sync --locked --python 3.11
+uv run scripts/train.py --help
+```
+
+## Prismatic checkpoints and backbones
 
 Download the official Qwen2.5-0.5B text base model (Transformers architecture `qwen2`) and the V-JEPA
 2.1 ViT-L/16 384px encoder. The VLM and initial policy below are upstream JEPA-WAM weights. A trained
 SReWAM checkpoint must come from a compatible local training run or a separately supplied artifact.
 See [checkpoint layout and legacy metadata migration](docs/checkpoints.md).
+For π₀.₅, see [OpenPI checkpoint preparation](openpi/README.md#checkpoint-preparation).
+This repository distributes source code. No trained SReWAM weight download is listed for either framework.
 
 ```bash
 export ASSET_ROOT="$PWD/jepa_wam_assets"
@@ -91,7 +121,7 @@ hf download Sylvest/LIBERO-plus assets.zip --repo-type dataset --local-dir "$PWD
 unzip "$PWD/data/libero_plus_assets/assets.zip" -d "${LIBERO_PATH}/libero/libero"
 ```
 
-## Train SReWAM
+## Train SReWAM with Prismatic
 
 With the backbone paths above, launch the four-GPU TTT-only recipe. It freezes V-JEPA, the projector,
 Qwen with its LoRA weights, and the pretrained action expert. Only the TTT components and introduced
@@ -165,9 +195,10 @@ These are published measurements. A full simulator reproduction was outside the 
 | SReWAM IE | 78.8 | 78.8 |
 | SReWAM II | 78.3 | 78.5 |
 
-For the separate JEPA-adapted π₀.₅ backbone, the paper reports a one-step increase from 85.3% to 86.0%.
-The paper also reports 30/30 successful real-robot trials in the original setting and 10/10 under a
-held-out tabletop appearance. [SReWAM paper](https://arxiv.org/abs/2611.36798)
+For the OpenPI backbone in Table 1, π₀.₅ with the JEPA objective scores 85.3% at one step and 86.0%
+at four steps. Adding WE yields 86.0% and 86.3%, respectively. The paper also reports 30/30 successful
+real-robot trials in the original setting and 10/10 under a held-out tabletop appearance.
+[SReWAM paper](https://arxiv.org/abs/2611.36798)
 
 ## Repository map and verification
 
@@ -180,10 +211,14 @@ held-out tabletop appearance. [SReWAM paper](https://arxiv.org/abs/2611.36798)
 | `prismatic/vla/datasets/` | RLDS input and temporal windows |
 | `vla-scripts/`, `experiments/robot/libero/` | Training launchers and LIBERO evaluation |
 | `tests/`, `docs/` | Regression tests and implementation notes |
+| [`openpi/src/openpi/`](openpi/src/openpi/) | JAX models, data, checkpoint loaders, and policy server |
+| [`openpi/scripts/`](openpi/scripts/), [`openpi/examples/`](openpi/examples/) | OpenPI training and evaluation entry points |
+| [`openpi/packages/openpi-client/`](openpi/packages/openpi-client/) | Standalone WebSocket client |
 
-Run `python -m pytest -q` in the installed environment. The regressions cover explicit and implicit
+Run `python -m pytest -q` from the root in the Prismatic environment. The regressions cover explicit and implicit
 memory inputs, memory update ordering, sparse placement, temporal state, checkpoint utilities, and
-one- and four-step inference. The [technical notes](docs/README.md) describe additional configurations.
+one- and four-step inference. Run `uv run pytest -m 'not manual'` from `openpi/` in the OpenPI environment.
+See [OpenPI tests](openpi/README.md#tests) for targeted checks and simulator requirements.
 
 ## Citation
 
@@ -204,4 +239,6 @@ one- and four-step inference. The [technical notes](docs/README.md) describe add
 This work builds on [JEPA-WAM](https://spritewithoutice.github.io/JEPA_WAM/),
 [V-JEPA 2](https://github.com/facebookresearch/vjepa2), [Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-0.5B),
 [Prismatic VLMs](https://github.com/TRI-ML/prismatic-vlms), [OpenVLA](https://github.com/openvla/openvla),
-and [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus). See [LICENSE](LICENSE) for the code license.
+[Physical Intelligence OpenPI](https://github.com/Physical-Intelligence/openpi), and
+[LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus). See the [Prismatic license](LICENSE),
+[OpenPI license](openpi/LICENSE), and [Gemma terms](openpi/LICENSE_GEMMA.txt).

@@ -1,0 +1,52 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+
+\begin{document}
+
+\section{pi0.5-based Training Details}
+
+% Source anchors: src/openpi/training/config.py:1343--1395;
+% scripts/train.py:33--40, 59--124, 242--254;
+% src/openpi/models/pi0.py:93--104, 261--265, 369--435, 548--581;
+% src/openpi/models/ttt_memory.py:24--32;
+% src/openpi/training/data_loader.py:72--95;
+% src/openpi/policies/policy.py:153--175.
+\paragraph{Shared mechanism.}
+For the wrapper-explicit, TTT-only configuration, the outer optimizer trains the memory modules at action-expert layers 3, 7, 11, and 15 (zero-based), together with the learned register tokens. The vision-language backbone, action expert, state and action projections, and JEPA prediction components are frozen; inactive memory-layer slots and the future tokens are also held fixed. Fast-weight deltas are initialized to zero for each training window. Each window contains 16 observations sampled eight environment steps apart, with truncated backpropagation through time over eight observations: gradients propagate through memory updates within a segment and are stopped at segment boundaries. At inference, each physical observation updates fast weights during the first denoising step only. Subsequent denoising steps retrieve from the updated memory without writing it again. The fast weights persist across replanning calls and are cleared at the start of a new episode.
+
+% Source anchors: src/openpi/training/config.py:996--1035, 1346--1395;
+% scripts/run_libero_ttt_normal.sbatch:23--31, 119--132;
+% src/openpi/training/config.py:351--370, 407--420;
+% examples/libero/main.py:995--1003, 1014--1017, 1026--1049;
+% scripts/run_libero_plus_step16000_we_1step.sbatch:20--28, 66--70, 108--112.
+\paragraph{LIBERO.}
+The SReWAM run is initialized from the JEPA-adapted pi0.5 checkpoint
+\path{pi05_vjepa_pair32_q64_w01_seed42_fsdp2_b128/29999}; the preceding JEPA-adaptation configuration uses \texttt{pi05\_base} as its initialization. The action horizon is 10, and the wrapper-explicit training run uses a global batch size of 16. Explicit memory writing uses frozen V-JEPA features from the \texttt{image} field, corresponding to LIBERO's agent-view camera. The wrist camera is a policy input but is not an explicit memory-writing view. In the current evaluator, the policy server's memory is reset before each episode. The cited one-step evaluation predicts a 10-action chunk and executes eight actions before replanning.
+
+% Source anchors: src/openpi/training/config.py:1059--1100, 1311--1340,
+% 1346--1395, 455--481, 496--513;
+% scripts/run_robotwin_clean5_we_fresh.sbatch:19--29, 62--115;
+% checkpoints/pi05_robotwin2_clean20_ttt_wrapper_explicit_jepa_ttt_only/
+% robotwin_clean5_we_128f_stride8_16updates_fresh/training_settings.json:1--17;
+% scripts/robotwin_clean5_episode_indices.json:1;
+% examples/robotwin/clean5_tasks.txt:1--5;
+% scripts/prepare_robotwin_clean20.sh:18--24;
+% data/vjepa_targets/robotwin2_clean20_v21_vjepa2_1_vitg_384_offset50/
+% manifest.json:7--8, 25--32;
+% src/openpi/policies/robotwin_policy.py:36--45;
+% examples/robotwin/adapter.py:22--45, 87--109;
+% scripts/ in the external RoboTwin checkout
+% eval_policy_xpolicylab.py:693--707, 1001--1003.
+\paragraph{RoboTwin 2.0.}
+The fresh Clean5 SReWAM run is initialized from the JEPA-adapted Clean-20 checkpoint
+\path{pi05_robotwin_vjepa_delta50_no_geomaug_b256_fsdp4_gpu0123_seed42/14999}, not from an earlier TTT checkpoint. Its action horizon is 50 and its global batch size is 16; it uses the same 16-observation window, observation stride of eight, and TBPTT length of eight. Although the source dataset and configuration are named Clean-20, this run selects a five-task subset with 50 training episodes per task (250 episodes in total): \texttt{adjust\_bottle}, \texttt{dump\_bin\_bigbin}, \texttt{press\_stapler}, \texttt{shake\_bottle}, and \texttt{stack\_bowls\_two}. The policy receives head and two wrist camera views, whereas explicit memory writing uses only V-JEPA features from \texttt{cam\_high}, mapped from the simulator's \texttt{cam\_head} view. The official evaluator calls policy reset at each episode start. Each prediction contains 50 actions, of which the adapter executes eight before replanning.
+
+% Scope qualification for reuse of this text: the reset statement refers to
+% the current LIBERO evaluator and does not establish the behavior of older
+% completed evaluations. The camera view used to train the released RoboTwin
+% JEPA initialization checkpoint is not confirmed by this code audit; cam_high
+% is confirmed for the current explicit memory-writing path.
+
+\end{document}

@@ -3,15 +3,15 @@
 # allocation. Each shard has its own policy server and result journal.
 set -euo pipefail
 
-: "${OPENPI_ROOT:?Set OPENPI_ROOT to the external OpenPI checkout}"
-ROOT="${OPENPI_ROOT}"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${OPENPI_ROOT:-${REPO_ROOT}/openpi}"
 CONFIG_NAME="pi05_libero_ttt_wrapper_explicit_jepa_ttt_only"
-CHECKPOINT_DIR="${ROOT}/checkpoints/${CONFIG_NAME}/libero_ttt_wrapper_explicit_gbs16/16000"
+CHECKPOINT_DIR="${CHECKPOINT_DIR:-${ROOT}/checkpoints/${CONFIG_NAME}/libero_ttt_wrapper_explicit_gbs16/16000}"
 OPENPI_PYTHON="${OPENPI_PYTHON:-${ROOT}/.venv/bin/python}"
-EVAL_PYTHON="${ROOT}/examples/libero/.venv-plus/bin/python"
-LIBERO_PLUS_ROOT="${ROOT}/data/libero-plus/LIBERO-plus-pinned"
-VJEPA_CHECKPOINT="${ROOT}/data/weights/vjepa2/vjepa2_1_vitg_384.pt"
-VJEPA_SOURCE_ROOT="${ROOT}/third_party/vjepa2"
+EVAL_PYTHON="${EVAL_PYTHON:-${ROOT}/examples/libero/.venv-plus/bin/python}"
+LIBERO_PLUS_ROOT="${LIBERO_PLUS_ROOT:-${ROOT}/data/libero-plus/LIBERO-plus}"
+VJEPA_CHECKPOINT="${VJEPA_CHECKPOINT:-${ROOT}/data/weights/vjepa2/vjepa2_1_vitg_384.pt}"
+VJEPA_SOURCE_ROOT="${VJEPA_SOURCE_ROOT:-${ROOT}/third_party/vjepa2}"
 SERVER_READY_TIMEOUT_SECS=900
 BASE_RUN_ID="pi05-liberoplus-step16000-we-one-denoise-1gpu4-r1-extra-1157791-$(date +%Y%m%dT%H%M%S)"
 
